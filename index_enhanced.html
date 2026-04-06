@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GameGuru - Your Personal Game Recommendation Bot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="bot.css">
+    <style>
+        /* Enhancement Styles */
+        .search-box {
+            margin-bottom: 20px;
+        }
+
+        .search-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.2);
+        }
+
+        .search-suggestions {
+            position: absolute;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 1000;
+            width: 100%;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .search-suggestions.show {
+            display: block;
+        }
+
+        .search-suggestion-item {
+            padding: 12px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+            transition: background 0.2s;
+        }
+
+        .search-suggestion-item:hover {
+            background-color: #f8f9fa;
+            color: var(--primary);
+        }
+
+        .advanced-filters {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-group label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--primary);
+        }
+
+        .filter-group input[type="range"],
+        .filter-group input[type="number"],
+        .filter-group select {
+            padding: 8px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .filter-group input[type="range"]:focus,
+        .filter-group input[type="number"]:focus,
+        .filter-group select:focus {
+            border-color: var(--primary);
+        }
+
+        .favorites-section {
+            margin-top: 20px;
+        }
+
+        .favorite-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.5rem;
+            transition: all 0.3s;
+            color: #ddd;
+        }
+
+        .favorite-btn.liked {
+            color: var(--secondary);
+            animation: heartPulse 0.6s ease-out;
+        }
+
+        @keyframes heartPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .game-card-skeleton {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        .skeleton-image {
+            height: 160px;
+            width: 100%;
+        }
+
+        .skeleton-content {
+            padding: 15px;
+        }
+
+        .skeleton-title {
+            height: 20px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+        }
+
+        .skeleton-text {
+            height: 12px;
+            margin-bottom: 8px;
+            border-radius: 4px;
+        }
+
+        .no-favorites {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .favorites-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+        }
+
+        .view-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .view-toggle button {
+            padding: 8px 16px;
+            border: 2px solid var(--primary);
+            background: white;
+            color: var(--primary);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .view-toggle button.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--success);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            animation: slideIn 0.3s ease-out;
+            z-index: 2000;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 12px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-light);
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab:hover {
+            color: var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Developer Info Section -->
+        <div class="developer-info" id="developer-info">
+            <img src="download.png" alt="Developer" class="developer-pic">
+            <span class="developer-name">Development Team</span>
+            <i class="fas fa-chevron-down"></i>
+        </div>
+
+        <!-- Developer Options (Hidden by default) -->
+        <div class="developer-options" id="developer-options">
+            <div class="dev-team">
+                <div class="dev-team-title">Development Team</div>
+                <div class="dev-member">
+                    <img src="download.png" alt="Lead Developer" class="dev-member-pic">
+                    <div class="dev-member-info">
+                        <div class="dev-member-name">Priyanshu Kumar</div>
+                        <div class="dev-member-role">Lead Developer</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="dev-option" id="dev-option-1" onclick="window.open('https://github.com/kumarpriyansh201/Game-Recommendation-Bot', '_blank')">
+                <i class="fas fa-code"></i> View Source Code
+            </div>
+            <div class="dev-option" id="dev-option-2">
+                <i class="fas fa-bug"></i> Report Bug
+            </div>
+            <div class="dev-option" id="dev-option-3">
+                <i class="fas fa-lightbulb"></i> Suggest Feature
+            </div>
+        </div>
+
+        <header>
+            <h1>
+                <i class="fas fa-robot"></i>
+                GameGuru
+            </h1>
+            <p>Your personal gaming assistant that helps you discover perfect games tailored to your taste</p>
+        </header>
+
+        <div class="app-container">
+            <div class="chat-section">
+                <div class="chat-container">
+                    <div class="chat-header">
+                        <img src="https://ui-avatars.com/api/?name=Game+Guru&background=6c5ce7&color=fff" alt="GameGuru Avatar">
+                        <h3>GameGuru</h3>
+                        <div class="status" title="Online"></div>
+                    </div>
+                    
+                    <div class="chat-box" id="chat-box">
+                        <div class="message bot-message">
+                            <p>Hey there, gamer! 👋 I'm GameGuru, your personal game recommendation bot.</p>
+                            <span class="message-time">Just now</span>
+                        </div>
+                        <div class="message bot-message">
+                            <p>I can help you discover amazing games based on your preferences. Select filters or search for games!</p>
+                            <span class="message-time">Just now</span>
+                        </div>
+                    </div>
+
+                    <!-- Tabs for different view modes -->
+                    <div class="tabs">
+                        <button class="tab active" data-tab="filters">Filters</button>
+                        <button class="tab" data-tab="search">Search</button>
+                        <button class="tab" data-tab="favorites">❤️ Favorites</button>
+                    </div>
+
+                    <!-- Filters Tab -->
+                    <div id="filters" class="tab-content active">
+                        <div class="filter-section">
+                            <h3 class="filter-title"><i class="fas fa-tags"></i> Genres</h3>
+                            <div class="filter-options" id="genre-filters"></div>
+                        </div>
+
+                        <div class="filter-section">
+                            <h3 class="filter-title"><i class="fas fa-tv"></i> Platforms</h3>
+                            <div class="filter-options" id="platform-filters"></div>
+                        </div>
+
+                        <div class="filter-section">
+                            <h3 class="filter-title"><i class="fas fa-hashtag"></i> Popular Tags</h3>
+                            <div class="filter-options" id="tag-filters"></div>
+                        </div>
+
+                        <div class="filter-section">
+                            <h3 class="filter-title"><i class="fas fa-sliders-h"></i> Advanced Filters</h3>
+                            <div class="advanced-filters">
+                                <div class="filter-group">
+                                    <label for="min-rating">Min Rating:</label>
+                                    <input type="number" id="min-rating" min="0" max="5" step="0.5" value="0" placeholder="0">
+                                </div>
+                                <div class="filter-group">
+                                    <label for="sort-by">Sort By:</label>
+                                    <select id="sort-by">
+                                        <option value="-rating">Highest Rating</option>
+                                        <option value="-released">Newest</option>
+                                        <option value="released">Oldest</option>
+                                        <option value="-added">Most Popular</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search Tab -->
+                    <div id="search" class="tab-content">
+                        <div class="filter-section">
+                            <h3 class="filter-title"><i class="fas fa-search"></i> Search Games</h3>
+                            <div class="search-box">
+                                <input type="text" id="search-input" class="search-input" placeholder="Search for games...">
+                                <div id="search-suggestions" class="search-suggestions"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Favorites Tab -->
+                    <div id="favorites" class="tab-content">
+                        <div class="filter-section">
+                            <h3 class="filter-title"><i class="fas fa-heart"></i> My Favorites</h3>
+                            <div id="favorites-container">
+                                <div class="no-favorites">
+                                    <i class="fas fa-heart" style="font-size: 3rem; color: var(--primary-light); margin-bottom: 15px;"></i>
+                                    <p>No favorites yet. Like some games to save them here!</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="button-container">
+                        <button id="recommend-btn" class="btn locked">
+                            <i class="fas fa-gamepad"></i> Get Recommendations
+                            <span class="btn-tooltip">Select filters or search to unlock</span>
+                        </button>
+                        <button id="reset-btn" class="btn btn-secondary locked">
+                            <i class="fas fa-redo"></i> Reset
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="recommendations-section">
+                <div class="filter-section">
+                    <div class="stats-bar" id="stats-bar" style="display: none;"></div>
+                    <div class="view-toggle">
+                        <button class="view-toggle-btn active" data-view="recommendations">📊 Recommendations</button>
+                        <button class="view-toggle-btn" data-view="trending">🔥 Trending</button>
+                    </div>
+                    <div class="recommendations-header">
+                        <h2 class="recommendations-title">Your Recommendations</h2>
+                        <div class="results-count" id="results-count">0 games</div>
+                    </div>
+                    <div class="recommendations-grid" id="recommendations">
+                        <div class="empty-state">
+                            <i class="fas fa-lock"></i>
+                            <p>Select filters, search for games, or click "Get Recommendations" to get started</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-container"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
